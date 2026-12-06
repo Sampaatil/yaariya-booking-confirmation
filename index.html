@@ -79,7 +79,7 @@ button{border:0;border-radius:8px;padding:12px 18px;cursor:pointer;font-weight:7
 
 .booking-type-wrap{margin:2px 0 14px}
 .booking-type-label{display:block;font-size:12px;font-weight:700;margin:0 0 7px;color:#444}
-.booking-type-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f1f2ef;border:1px solid #d8dad5;border-radius:12px;padding:5px}
+.booking-type-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#f1f2ef;border:1px solid #d8dad5;border-radius:12px;padding:5px}
 .type-btn{min-height:46px;border-radius:9px;background:transparent;color:#555;font-size:14px;font-weight:800;transition:.18s ease}
 .type-btn.active{background:#1d1d1d;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.14)}
 .type-btn:not(.active):hover{background:#e5e7e2;color:#1d1d1d}
@@ -363,6 +363,27 @@ button{border:0;border-radius:8px;padding:12px 18px;cursor:pointer;font-weight:7
 #paymentMessagePanel[hidden]{display:none!important}
 #paymentMessagePreview{resize:vertical;min-height:280px;line-height:1.55;white-space:pre-wrap}
 @media(max-width:650px){.booking-type-switch{flex-wrap:wrap}.type-btn{flex:1 1 45%}}
+
+/* Booking policy and pickup controls */
+[hidden]{display:none!important}
+.field textarea{width:100%;padding:10px 11px;border:1px solid #ccc;border-radius:8px;font:14px/1.45 Arial,sans-serif;resize:vertical;color:#1d1d1d;background:#fff}
+.policy-field{grid-column:1/-1}
+#policyNote{font-size:12px;color:#555;line-height:1.4;margin:5px 0}
+#paper .info-columns{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:5mm;margin-top:5mm;padding-top:3mm;border-top:1px solid #ddd;align-items:start}
+#paper .info-column{min-width:0;overflow-wrap:anywhere}
+#paper .info-column .section-title{font-size:10.5px!important;margin:0 0 5px!important}
+#paper #policyList{font-size:10px;line-height:1.3;white-space:pre-line}
+#paper #policyList div{margin:0 0 5px}
+#paper .row>div{overflow-wrap:anywhere}
+@media(max-width:600px){.booking-type-switch{grid-template-columns:1fr}}
+
+#catalogueManager{margin:16px 0;padding:14px;border:1px solid #ddd;border-radius:10px;background:#fafafa}
+#catalogueManager[hidden]{display:none!important}
+#catalogueManager h2{font-size:17px;margin:0 0 8px}
+#catalogueManager textarea{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font:14px Arial;resize:vertical}
+#catalogueManager .actions{margin:8px 0 14px}
+#catalogueManager button{font-size:13px}
+#catalogueStatus{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -379,6 +400,23 @@ button{border:0;border-radius:8px;padding:12px 18px;cursor:pointer;font-weight:7
 </div>
 </div>
 
+<button type="button" class="secondary" id="manageToggle" aria-expanded="false" onclick="toggleCatalogue()">⚙ Manage trips &amp; pickup points</button>
+<section id="catalogueManager" hidden>
+<h2>Catalogue management</h2>
+<p>Changes are saved in this browser only. Export a backup to transfer the catalogue to another device.</p>
+<div class="booking-fields">
+<div class="field"><label for="manageType">Category</label><select id="manageType"><option value="trek">Treks</option><option value="tour">Tours</option></select></div>
+<div class="field"><label for="manageTrip">Existing trip</label><select id="manageTrip"></select></div>
+<div class="field"><label for="manageName">New trip name / rename</label><input id="manageName" maxlength="120" placeholder="Enter trip name"></div>
+</div>
+<div class="actions"><button type="button" class="primary" onclick="changeTrip('add')">+ Add trip</button><button type="button" class="secondary" onclick="changeTrip('rename')">Rename selected</button><button type="button" class="secondary" onclick="changeTrip('delete')">Delete selected</button></div>
+<div id="managePolicyBox" hidden><div class="field"><label for="managePolicy">Selected tour cancellation &amp; refund policy</label><textarea id="managePolicy" rows="5" maxlength="3000" placeholder="Enter the approved policy"></textarea></div><div class="actions"><button type="button" class="primary" onclick="saveManagedPolicy()">Save tour policy</button></div></div>
+<div class="booking-fields"><div class="field"><label for="managePickup">Existing pickup point</label><select id="managePickup"></select></div><div class="field"><label for="managePickupName">New pickup point</label><input id="managePickupName" maxlength="150" placeholder="Enter pickup point"></div></div>
+<p id="managePickupHint"></p>
+<div class="actions"><button type="button" class="primary" onclick="changePickup('add')">+ Add pickup</button><button type="button" class="secondary" onclick="changePickup('delete')">Delete selected pickup</button></div>
+<div class="actions"><button type="button" class="secondary" onclick="exportCatalogue()">Export backup</button><button type="button" class="secondary" onclick="document.getElementById('catalogueImport').click()">Import backup</button><input type="file" id="catalogueImport" accept=".json,application/json" hidden></div>
+<div id="catalogueStatus" role="status" aria-live="polite"></div>
+</section>
 <div id="paymentMessagePanel" hidden>
   <p style="margin:12px 0;color:#666;font-size:13px;line-height:1.45">Fill in the trip and payment details. The message updates automatically; then copy it or open WhatsApp with the text ready to send.</p>
   <div class="booking-fields">
@@ -400,7 +438,7 @@ button{border:0;border-radius:8px;padding:12px 18px;cursor:pointer;font-weight:7
   <div class="hint">WhatsApp opens with the message text and line spacing preserved. Attach your payment QR code separately in the chat.</div>
 </div>
 
-<div class="booking-fields">
+<div class="booking-fields" id="bookingFields">
 <div class="field type-only" data-type="trek"><label>Trek</label><select id="trek"><option value="">Select trek</option><option>Kalsubai Sunrise Trek</option><option>Harishchandragad Trek</option><option>Aadrai Jungle Trek</option><option>Ratangad Trek</option><option>Visapur Fort Monsoon Trek</option><option>Rajmachi Fort Trek</option><option>Kalu Waterfall</option><option>Kaas Plateau</option><option>Other</option></select></div>
 
 <div class="field type-only" data-type="trek">
@@ -411,15 +449,16 @@ button{border:0;border-radius:8px;padding:12px 18px;cursor:pointer;font-weight:7
 
 <div class="field type-only" data-type="trek"><label>Departure</label><select id="departure"><option value="">Select departure</option><option>Friday Night</option><option>Saturday Night</option><option>Saturday Morning</option><option>Sunday Morning</option><option value="__manual__">✍️ Enter manually</option></select><input id="departureManual" placeholder="Enter departure manually" style="display:none;margin-top:8px;"></div>
 
-<div class="field type-only" data-type="tour" hidden><label>Tour</label><input id="tour" placeholder="e.g. Goa Tour"></div>
+<div class="field type-only" data-type="tour" hidden><label for="tour">Tour</label><select id="tour"><option value="">Select tour</option><option>Gokarna – Murudeshwar</option><option>Hampi</option><option>Diveagar Coastal Escape</option><option>Alibaug Beach Camping</option><option value="__manual__">Other tour (enter manually)</option></select><input id="tourManual" placeholder="Enter tour name" style="display:none;margin-top:8px"></div>
 <div class="field type-only" data-type="tour" hidden><label>Tour Date</label><input id="tourDate" placeholder="e.g. 2–4 October 2026"></div>
 
 <div class="field"><label>Participant Name</label><input id="name" placeholder="Full name"></div>
 <div class="field"><label>Participants</label><input id="participants" type="number" min="1" placeholder="e.g. 4"></div>
-<div class="field type-only" data-type="trek"><label>Pickup Point</label><select id="pickup"><option value="">Select pickup</option><option>Deccan</option><option>Shivajinagar</option><option>Nashik Phata</option><option>Navale Bridge</option><option value="__manual__">✍️ Enter manually</option></select><input id="pickupManual" placeholder="Enter pickup point manually" style="display:none;margin-top:8px;"></div>
-<div class="field type-only" data-type="tour" hidden><label>Pickup Point</label><input id="tourPickup" placeholder="Enter pickup point manually"></div>
+<div class="field type-only" data-type="trek"><label>Pickup Point</label><select id="pickup"><option value="">Select pickup</option><option>Deccan</option><option>Shivajinagar</option><option>Nashik Phata</option><option>Navale Bridge</option><option>Chandani Chowk</option><option>Baner</option><option>Chh. Shivaji Chowk, Hinjewadi</option><option value="__manual__">✍️ Enter manually</option></select><input id="pickupManual" placeholder="Enter pickup point manually" style="display:none;margin-top:8px;"></div>
+<div class="field type-only" data-type="tour" hidden><label for="tourPickup">Pickup Point</label><select id="tourPickup"><option value="">Select pickup</option><option value="__manual__">✍️ Enter manually</option></select><input id="tourPickupManual" placeholder="Enter pickup point manually" style="display:none;margin-top:8px"></div>
 <div class="field"><label>Total Amount (₹)</label><input id="totalAmount" type="number" min="0" placeholder="e.g. 4796"></div>
 <div class="field"><label>Amount Paid (₹)</label><input id="amount" type="number" min="0" placeholder="e.g. 2000"></div>
+<div class="field policy-field type-only" data-type="tour" hidden><label for="tourPolicy">Cancellation &amp; Refund Policy (editable)</label><textarea id="tourPolicy" rows="5" placeholder="Select a tour or enter the approved policy."></textarea><p id="policyNote"></p><label style="display:flex;align-items:center;gap:8px"><input id="policyApproved" type="checkbox" style="width:16px;min-height:16px;margin:0"> I have verified the complete policy for this tour.</label></div>
 </div>
 
 <div class="actions">
@@ -488,6 +527,7 @@ button{border:0;border-radius:8px;padding:12px 18px;cursor:pointer;font-weight:7
       <div>11. Full-sleeve T-shirt + track pants</div>
     </div>
   </div>
+  <div class="info-column"><div class="section-title">CANCELLATION &amp; REFUND POLICY</div><div id="policyList"></div></div>
 </div>
 
 <div class="footer">
@@ -502,6 +542,61 @@ button{border:0;border-radius:8px;padding:12px 18px;cursor:pointer;font-weight:7
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
 let bookingType="trek";
+const trekPolicy = "100% refund if cancellation is informed at least 24 hours before departure.\nCancellations within 24 hours or no-shows are not eligible for a refund.";
+const defaultTourConfig = {
+  "Gokarna – Murudeshwar": {pickups:["Shivajinagar – Bank of Maharashtra","Deccan","Navale Bridge"], policy:"15+ days before departure: 75% refund.\n5–15 days: 50% refund.\n1–4 days: No refund.\n₹2,000 advance is non-refundable.", note:"Verify the overlapping 15-day boundary, same-day cancellations and refund calculation basis before exporting."},
+  "Hampi": {pickups:[], policy:"₹2,500 advance per person is non-refundable.\n30+ days before departure: 75% refund on amount beyond advance.\n15–30 days: 50% refund on amount beyond advance.\n1–4 days: No refund.", note:"Confirm the 30-day boundary, 5–14 days, same-day cancellations and pickup point before exporting."},
+  "Diveagar Coastal Escape": {pickups:["Chandani Chowk","Baner","Chh. Shivaji Chowk, Hinjewadi"], policy:"100% refund if cancellation is informed at least 72 hours before departure.", note:"Earlier handbook says 24 hours; later draft says 72 hours. Verify the correct deadline and remaining terms before exporting."},
+  "Alibaug Beach Camping": {pickups:["Deccan","Shivajinagar","Baner","Hinjewadi Bypass","Nagaon Beach (direct campsite)"], policy:"4–10 days before event: 50% refund.\nLess than 3 days: No refund.\nNo-show: No refund.", note:"Latest supplied terms used. Confirm exactly 3 days, more than 10 days and refund calculation basis before exporting."}
+};
+const catalogueKey="yaariya.booking.catalogue.v1";
+const $cat=id=>document.getElementById(id);
+const defaults={treks:Array.from($cat("trek").options).map(o=>o.value).filter(Boolean),trekPickups:Array.from($cat("pickup").options).map(o=>o.value).filter(v=>v&&v!=="__manual__"),tours:Object.entries(defaultTourConfig).map(([name,c])=>({name,pickups:c.pickups,policy:c.policy,note:c.note}))};
+const cloneCatalogue=x=>JSON.parse(JSON.stringify(x));
+let catalogue=cloneCatalogue(defaults);
+function validName(x,max=150){return typeof x==="string"&&x.trim()===x&&x.length>0&&x.length<=max&&!['__manual__','—'].includes(x);}
+function validList(xs,max=150){return Array.isArray(xs)&&xs.length<=500&&xs.every(x=>validName(x,max))&&new Set(xs.map(x=>x.toLowerCase())).size===xs.length;}
+function validCatalogue(c){return c&&validList(c.treks,120)&&validList(c.trekPickups)&&Array.isArray(c.tours)&&validList(c.tours.map(t=>t?.name),120)&&c.tours.every(t=>validList(t.pickups)&&typeof t.policy==="string"&&t.policy.length<=3000&&typeof t.note==="string"&&t.note.length<=1000);}
+function catalogueStatus(message){$cat("catalogueStatus").textContent=message;}
+try{const raw=localStorage.getItem(catalogueKey);if(raw){const saved=JSON.parse(raw);if(!validCatalogue(saved))throw Error("Invalid saved catalogue");catalogue=saved;}}catch(e){catalogueStatus("Saved catalogue could not be read. Defaults are shown; export a backup before making changes.");}
+function storeCatalogue(next){if(!validCatalogue(next)){catalogueStatus("Invalid or duplicate catalogue entries.");return false;}try{localStorage.setItem(catalogueKey,JSON.stringify(next));}catch(e){catalogueStatus("Could not save changes: browser storage is unavailable or full. No changes applied.");return false;}catalogue=next;return true;}
+function setOptions(id,values,placeholder,manual=false,preferred){const el=$cat(id),old=preferred===undefined?el.value:preferred;el.replaceChildren(new Option(placeholder,""));values.forEach(v=>el.add(new Option(v,v)));if(manual)el.add(new Option("✍️ Enter manually","__manual__"));el.value=Array.from(el.options).some(o=>o.value===old)?old:"";}
+function tourRecord(name){return catalogue.tours.find(t=>t.name===name);}
+function refreshBookingCatalogue(){const oldTour=$cat("tour").value;setOptions("trek",catalogue.treks,"Select trek");setOptions("pickup",catalogue.trekPickups,"Select pickup",true);setOptions("tour",catalogue.tours.map(t=>t.name),"Select tour",true);if(oldTour!==$cat("tour").value){loadTourConfig();}else if(oldTour!=="__manual__"){const oldPickup=$cat("tourPickup").value;setOptions("tourPickup",tourRecord(oldTour)?.pickups||[],"Select pickup",true,oldPickup);if(oldPickup!==$cat("tourPickup").value)toggleManualField("tourPickup","tourPickupManual");}toggleManualField("pickup","pickupManual");updatePreview();}
+function toggleCatalogue(){const box=$cat("catalogueManager");box.hidden=!box.hidden;$cat("manageToggle").setAttribute("aria-expanded",String(!box.hidden));if(!box.hidden)refreshManager();}
+function refreshManager(preferred){const isTrek=$cat("manageType").value==="trek";setOptions("manageTrip",isTrek?catalogue.treks:catalogue.tours.map(t=>t.name),"Select trip",false,preferred);const trip=tourRecord($cat("manageTrip").value);$cat("managePolicyBox").hidden=isTrek||!trip;$cat("managePolicy").value=!isTrek&&trip?trip.policy:"";setOptions("managePickup",isTrek?catalogue.trekPickups:trip?.pickups||[],"Select pickup");$cat("managePickupHint").textContent=isTrek?"Trek pickup points are shared by all treks.":trip?"Pickup points for "+trip.name:"Select a tour to manage its pickup points.";}
+function changeTrip(action){const isTrek=$cat("manageType").value==="trek",selected=$cat("manageTrip").value,name=$cat("manageName").value.trim(),next=cloneCatalogue(catalogue),arr=isTrek?next.treks:next.tours,names=arr.map(x=>isTrek?x:x.name),i=names.indexOf(selected);if(action!=="add"&&i<0)return catalogueStatus("Select a trip first.");if(action!=="delete"&&(!validName(name,120)||names.some((n,j)=>n.toLowerCase()===name.toLowerCase()&&(action!=="rename"||j!==i))))return catalogueStatus("Enter a valid, unique trip name.");if(action==="delete"&&!confirm("Delete "+selected+" from the catalogue?"))return;if(action==="add")arr.push(isTrek?name:{name,pickups:[],policy:"",note:"Enter and verify the approved cancellation policy before exporting."});else if(action==="rename"){if(isTrek)arr[i]=name;else arr[i].name=name;}else arr.splice(i,1);if(!storeCatalogue(next))return;refreshBookingCatalogue();refreshManager(action==="delete"?"":name);$cat("manageName").value="";catalogueStatus("Trip catalogue saved on this browser.");}
+function changePickup(action){const isTrek=$cat("manageType").value==="trek",trip=$cat("manageTrip").value,next=cloneCatalogue(catalogue),arr=isTrek?next.trekPickups:next.tours.find(t=>t.name===trip)?.pickups;if(!arr)return catalogueStatus("Select a tour first.");const name=$cat("managePickupName").value.trim(),selected=$cat("managePickup").value;if(action==="add"){if(!validName(name)||arr.some(x=>x.toLowerCase()===name.toLowerCase()))return catalogueStatus("Enter a valid, unique pickup point.");arr.push(name);}else{if(!arr.includes(selected))return catalogueStatus("Select a pickup point first.");if(!confirm("Delete pickup point "+selected+"?"))return;arr.splice(arr.indexOf(selected),1);}if(!storeCatalogue(next))return;refreshBookingCatalogue();refreshManager(trip);$cat("managePickupName").value="";catalogueStatus("Pickup points saved on this browser.");}
+function saveManagedPolicy(){const name=$cat("manageTrip").value,next=cloneCatalogue(catalogue),trip=next.tours.find(t=>t.name===name);if(!trip)return catalogueStatus("Select a tour first.");const policy=$cat("managePolicy").value.trim();if(!policy)return catalogueStatus("Enter the approved cancellation policy.");trip.policy=policy;trip.note="Verify the complete policy before generating the invoice.";if(!storeCatalogue(next))return;if($cat("tour").value===name){$cat("tourPolicy").value=policy;$cat("policyNote").textContent=trip.note;$cat("policyApproved").checked=false;updatePreview();}catalogueStatus("Tour policy saved on this browser.");}
+function exportCatalogue(){const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,catalogue},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="yaariya-catalogue-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+$cat("catalogueImport").addEventListener("change",async e=>{const file=e.target.files[0];try{if(!file)return;if(file.size>2000000)throw Error("Backup is too large.");const data=JSON.parse(await file.text());if(data.version!==1||!validCatalogue(data.catalogue))throw Error("Invalid catalogue backup.");if(!confirm("Replace the current catalogue with this backup?"))return;if(!storeCatalogue(data.catalogue))return;refreshBookingCatalogue();loadTourConfig();refreshManager();catalogueStatus("Catalogue backup imported.");}catch(err){catalogueStatus(err.message);}finally{e.target.value="";}});
+$cat("manageType").addEventListener("change",()=>refreshManager(""));$cat("manageTrip").addEventListener("change",()=>refreshManager());
+function selectedTour(){return selectedManualValue("tour","tourManual");}
+function selectedTourPickup(){return selectedManualValue("tourPickup","tourPickupManual");}
+function loadTourConfig(){
+  const key=document.getElementById("tour").value;
+  const config=tourRecord(key);
+  const pickup=document.getElementById("tourPickup");
+  pickup.replaceChildren(new Option("Select pickup",""));
+  (config?.pickups||[]).forEach(point=>pickup.add(new Option(point,point)));
+  pickup.add(new Option("✍️ Enter manually","__manual__"));
+  document.getElementById("tourPickupManual").value="";
+  document.getElementById("tourManual").value="";
+  document.getElementById("tourPolicy").value=config?.policy||"";
+  document.getElementById("policyNote").textContent=config?.note||"Enter the approved policy and pickup point for this tour.";
+  document.getElementById("policyApproved").checked=false;
+  toggleManualField("tour","tourManual");
+  toggleManualField("tourPickup","tourPickupManual");
+}
+function renderPolicy(){
+  const policy=bookingType==="trek"?trekPolicy:document.getElementById("tourPolicy").value.trim();
+  const list=document.getElementById("policyList");
+  list.replaceChildren();
+  (policy||"Select a tour and enter its approved cancellation policy.").split(/\n+/).forEach(line=>{
+    const item=document.createElement("div");item.textContent=line;list.appendChild(item);
+  });
+}
+
 
 function val(id){
   const el=document.getElementById(id);
@@ -652,9 +747,9 @@ function selectedBookingDate(){
 function switchBookingType(type){
   bookingType=type;
   document.getElementById("paymentMessagePanel").hidden=true;
-  document.querySelector(".booking-fields").hidden=false;
-  document.querySelectorAll(".actions").forEach(el=>el.hidden=false);
-  document.querySelector(".hint").hidden=false;
+  document.getElementById("bookingFields").hidden=false;
+  document.querySelectorAll(".toolbar > .actions").forEach(el=>el.hidden=false);
+  document.querySelector(".toolbar > .hint").hidden=false;
   document.getElementById("paper").hidden=false;
   document.getElementById("paymentTab").classList.remove("active");
   document.getElementById("paymentTab").setAttribute("aria-selected","false");
@@ -674,6 +769,7 @@ function switchBookingType(type){
 }
 
 function updatePreview(){
+  renderPolicy();
   const total=Number(document.getElementById("totalAmount").value)||0;
   const paid=Number(document.getElementById("amount").value)||0;
   const remaining=Math.max(total-paid,0);
@@ -681,14 +777,14 @@ function updatePreview(){
 
   document.getElementById("pActivityLabel").textContent=isTrek?"Trek":"Tour";
   document.getElementById("pDateLabel").textContent=isTrek?"Trek Date":"Tour Date";
-  document.getElementById("pActivity").textContent=isTrek?val("trek"):val("tour");
+  document.getElementById("pActivity").textContent=isTrek?val("trek"):selectedTour();
   document.getElementById("pDate").textContent=selectedBookingDate();
   document.getElementById("pDepartureRow").style.display=isTrek?"grid":"none";
   document.getElementById("pDeparture").textContent=isTrek?selectedDeparture():"—";
 
   document.getElementById("pName").textContent=val("name");
   document.getElementById("pParticipants").textContent=val("participants");
-  document.getElementById("pPickup").textContent=isTrek?selectedPickup():val("tourPickup");
+  document.getElementById("pPickup").textContent=isTrek?selectedPickup():selectedTourPickup();
 
   document.getElementById("pTotalAmount").textContent=money(total);
   document.getElementById("pAmount").textContent=money(paid);
@@ -727,7 +823,7 @@ function bookingShareText(){
   const remaining=Math.max(total-paid,0);
   const name=val("name");
   const participants=val("participants");
-  const pickup=bookingType==="trek"?selectedPickup():val("tourPickup");
+  const pickup=bookingType==="trek"?selectedPickup():selectedTourPickup();
 
   if(bookingType==="tour"){
     return `🎉 *BOOKING CONFIRMED!*
@@ -736,7 +832,7 @@ Thank you for choosing *Yaariya Travel*. ❤️
 Your tour booking is successfully confirmed! 🚌🌴
 
 📋 *BOOKING DETAILS*
-*Tour:* ${val("tour")}
+*Tour:* ${selectedTour()}
 *Tour Date:* ${val("tourDate")}
 *Participant Name:* ${name}
 *Participants:* ${participants}
@@ -784,7 +880,7 @@ function safeFilePart(value){
 }
 
 function normalizedActivityName(){
-  if(bookingType!=="trek")return val("tour");
+  if(bookingType!=="trek")return selectedTour();
   const raw=String(document.getElementById("trek").value||"").trim();
   const key=raw.toUpperCase();
   const names={
@@ -852,7 +948,12 @@ async function createPDFBlob(){
     throw new Error("PDF generator could not load. Check your internet connection and try again.");
   }
 
+  if(bookingType==="tour" && (selectedTour()==="—" || !document.getElementById("tourPolicy").value.trim() || !document.getElementById("policyApproved").checked)){
+    throw new Error("Select a tour and verify its complete cancellation and refund policy before exporting.");
+  }
+  if((bookingType==="trek"?selectedPickup():selectedTourPickup())==="—")throw new Error("Select or enter a pickup point before exporting.");
   const paper=document.getElementById("paper");
+  if(paper && paper.scrollHeight>paper.clientHeight+2)throw new Error("The confirmation exceeds one A4 page. Shorten the policy or booking details before exporting.");
   if(!paper) throw new Error("Booking confirmation preview not found.");
 
   return await html2pdf()
@@ -947,6 +1048,7 @@ function clearForm(){
     const el=document.getElementById(id);
     if(el)el.selectedIndex=0;
   });
+  loadTourConfig();
   toggleManualDate();
   toggleManualField("departure","departureManual");
   toggleManualField("pickup","pickupManual");
@@ -955,9 +1057,9 @@ function clearForm(){
 
 function switchPaymentTab(){
   document.getElementById("paymentMessagePanel").hidden=false;
-  document.querySelector(".booking-fields").hidden=true;
-  document.querySelectorAll(".actions").forEach(el=>el.hidden=true);
-  document.querySelector(".hint").hidden=true;
+  document.getElementById("bookingFields").hidden=true;
+  document.querySelectorAll(".toolbar > .actions").forEach(el=>el.hidden=true);
+  document.querySelector(".toolbar > .hint").hidden=true;
   document.getElementById("paper").hidden=true;
   ["trekTab","tourTab"].forEach(id=>{
     document.getElementById(id).classList.remove("active");
@@ -1063,6 +1165,16 @@ populateTrekDates();
 });
 document.getElementById("trekDate").addEventListener("change",toggleManualDate);
 
+[ ["departure","departureManual"], ["pickup","pickupManual"], ["tourPickup","tourPickupManual"] ].forEach(([select,manual])=>{
+  document.getElementById(select).addEventListener("change",()=>toggleManualField(select,manual));
+});
+document.getElementById("tour").addEventListener("change",loadTourConfig);
+["tourManual","tourPickupManual","tourPolicy"].forEach(id=>document.getElementById(id).addEventListener("input",()=>{
+  if(id!=="tourPickupManual")document.getElementById("policyApproved").checked=false;
+  updatePreview();
+}));
+refreshBookingCatalogue();
+loadTourConfig();
 switchBookingType("trek");
 </script>
 </body>
